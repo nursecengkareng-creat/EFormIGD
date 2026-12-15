@@ -911,17 +911,10 @@
           </div>
         </div>
 
-        <!-- Kontrol Muat Lebih Banyak (Pagination Ringan) -->
-        <div id="loadMoreContainer" class="hidden pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <button type="button" onclick="loadMoreArchives()"
-            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 shadow-sm transition-colors">
-            <i class="fa-solid fa-angles-down"></i>
-            <span id="loadMoreLabel">Muat Lebih Banyak</span>
-          </button>
-          <button type="button" onclick="showAllArchives()"
-            class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 transition-colors">
-            Tampilkan Semua
-          </button>
+        <!-- Kontrol Paginasi Bernomor (20 Data per Halaman) -->
+        <div id="paginationContainer" class="hidden bg-white rounded-2xl px-4 py-3.5 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p id="paginationInfo" class="text-xs font-medium text-slate-500 text-center sm:text-left"></p>
+          <nav id="paginationControls" aria-label="Navigasi Halaman Arsip" class="flex flex-wrap items-center justify-center gap-1.5"></nav>
         </div>
 
       </section>
@@ -1344,73 +1337,83 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL LIVE PREVIEW DOKUMEN (MENAMPILKAN ISI FILE LANGSUNG + A4/F4)    -->
+  <!-- MODAL LIVE PREVIEW DOKUMEN (RESPONSIF MOBILE + TOMBOL BACK/X PATEN)   -->
   <!-- ===================================================================== -->
-  <div id="previewModal" onclick="if(event.target===this) closeModal('previewModal')" class="fixed inset-0 z-[60] hidden items-center justify-center p-2 sm:p-4 bg-slate-950/75">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl h-[92vh] flex flex-col overflow-hidden animate-fade-up border border-slate-700/40">
-      <!-- Toolbar Atas Preview (Dilengkapi Pemilih Kertas A4 / F4 Auto-Fit) -->
-      <div class="px-4 sm:px-5 py-3.5 bg-navy-950 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div class="flex items-center gap-3 min-w-0">
-          <div id="previewProfIcon" class="w-9 h-9 rounded-xl bg-blue-600/30 text-blue-300 flex items-center justify-center shrink-0">
-            <i class="fa-solid fa-file-medical"></i>
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span id="previewKode" class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/20"></span>
-              <span id="previewVersi" class="text-[11px] text-slate-400"></span>
+  <div id="previewModal" onclick="if(event.target===this) closeModal('previewModal')" class="fixed inset-0 z-[60] hidden items-center justify-center p-0 sm:p-4 bg-slate-950/75">
+    <div class="bg-white rounded-none sm:rounded-2xl shadow-2xl w-full max-w-6xl h-[100dvh] sm:h-[92vh] flex flex-col overflow-hidden animate-fade-up border-0 sm:border sm:border-slate-700/40">
+      <!-- Header Preview 2-Baris: Baris 1 Identitas + Back/X Paten, Baris 2 Toolbar Aksi -->
+      <div class="bg-navy-950 text-white shrink-0 border-b border-slate-800">
+        <!-- Baris 1: Kembali (Mobile), Judul Dokumen, dan Tombol Tutup X Selalu Terlihat -->
+        <div class="px-3.5 sm:px-5 pt-3 pb-2.5 flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <button type="button" onclick="closeModal('previewModal')" aria-label="Kembali" title="Kembali"
+              class="sm:hidden w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-white flex items-center justify-center shrink-0 transition-colors">
+              <i class="fa-solid fa-arrow-left text-sm"></i>
+            </button>
+            <div id="previewProfIcon" class="w-9 h-9 rounded-xl bg-blue-600/30 text-blue-300 hidden sm:flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-file-medical"></i>
             </div>
-            <h3 id="previewNama" class="text-sm sm:text-base font-bold text-white truncate mt-0.5"></h3>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span id="previewKode" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/20"></span>
+                <span id="previewVersi" class="text-[11px] text-slate-400"></span>
+              </div>
+              <h3 id="previewNama" class="text-sm sm:text-base font-bold text-white truncate mt-0.5"></h3>
+            </div>
           </div>
+          <!-- Tombol Tutup X Permanen di Pojok Kanan Atas (Tidak Pernah Terpotong di HP) -->
+          <button type="button" onclick="closeModal('previewModal')" aria-label="Tutup Pratinjau" title="Tutup (Esc)"
+            class="w-9 h-9 rounded-xl bg-rose-600 sm:bg-slate-800 hover:bg-rose-600 text-white flex items-center justify-center shrink-0 transition-colors shadow-sm">
+            <i class="fa-solid fa-xmark text-base"></i>
+          </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Baris 2: Toolbar Aksi Responsif (Wrap Rapi di Mobile & Desktop) -->
+        <div class="px-3.5 sm:px-5 pb-3 pt-1.5 flex flex-wrap items-center gap-1.5 sm:gap-2 border-t border-slate-800/80">
           <!-- Kontrol Ukuran Kertas A4 / F4 Auto-Fit + Tombol Print -->
-          <div class="inline-flex items-center bg-slate-900 border border-slate-700 rounded-xl p-0.5">
+          <div class="inline-flex items-center bg-slate-900 border border-slate-700 rounded-xl p-0.5 max-w-full">
             <select id="printPaperSize" title="Pilih Ukuran Kertas & Orientasi"
-              class="bg-transparent text-slate-200 text-xs font-semibold pl-2.5 pr-1.5 py-1.5 outline-none cursor-pointer">
+              class="bg-transparent text-slate-200 text-xs font-semibold pl-2 pr-1 py-1.5 outline-none cursor-pointer max-w-[140px] sm:max-w-none truncate">
               <option value="A4-portrait" class="bg-slate-900 text-white">Kertas A4 (Portrait)</option>
               <option value="A4-landscape" class="bg-slate-900 text-white">Kertas A4 (Landscape)</option>
               <option value="F4-portrait" class="bg-slate-900 text-white">Kertas F4 / Folio (Portrait)</option>
               <option value="F4-landscape" class="bg-slate-900 text-white">Kertas F4 / Folio (Landscape)</option>
             </select>
             <button type="button" id="btnPreviewPrint" onclick="executeSmartPrint()"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+              class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors shrink-0">
               <i class="fa-solid fa-print"></i> <span>Print Fit</span>
             </button>
           </div>
-          <!-- QR Code Cepat -->
-          <button type="button" onclick="openQrModal()" title="Tampilkan QR Code Formulir"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 transition-colors">
-            <i class="fa-solid fa-qrcode"></i> <span class="hidden sm:inline">QR</span>
-          </button>
-          <!-- Salin Tautan -->
-          <button id="btnPreviewCopy" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors">
-            <i class="fa-regular fa-copy"></i> <span class="hidden sm:inline">Salin Link</span>
+          <!-- Unduh (Selalu Tampil & Mudah Dijangkau di Mobile) -->
+          <button id="btnPreviewDownload" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors shrink-0">
+            <i class="fa-solid fa-download"></i> <span>Unduh</span>
           </button>
           <!-- Buka di Tab Baru / Google Drive -->
           <a id="btnPreviewOpen" href="#" target="_blank" rel="noopener noreferrer"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors">
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors shrink-0">
             <i class="fa-solid fa-arrow-up-right-from-square"></i> <span class="hidden sm:inline">Buka Drive</span>
           </a>
-          <!-- Unduh (Selalu Tampil dengan Fallback Universal) -->
-          <button id="btnPreviewDownload" type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">
-            <i class="fa-solid fa-download"></i> <span>Unduh</span>
+          <!-- QR Code Cepat -->
+          <button type="button" onclick="openQrModal()" title="Tampilkan QR Code Formulir"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 transition-colors shrink-0">
+            <i class="fa-solid fa-qrcode"></i> <span class="hidden sm:inline">QR</span>
           </button>
-          <!-- Tutup -->
-          <button type="button" onclick="closeModal('previewModal')" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white flex items-center justify-center transition-colors ml-1">
-            <i class="fa-solid fa-xmark text-base"></i>
+          <!-- Salin Tautan -->
+          <button id="btnPreviewCopy" type="button" title="Salin Tautan Formulir"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors shrink-0">
+            <i class="fa-regular fa-copy"></i> <span class="hidden sm:inline">Salin Link</span>
           </button>
         </div>
       </div>
 
-      <!-- Area Utama Preview (Split: Viewer File Langsung + Panel Info Samping) -->
-      <div class="flex-1 flex flex-col lg:flex-row min-h-0 bg-slate-100">
+      <!-- Area Utama Preview (Scrollable di Mobile, Split-Pane Terkunci di Desktop) -->
+      <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden bg-slate-100">
         <!-- Live Document Viewer -->
-        <div id="previewStage" class="flex-1 relative bg-slate-200/80 flex items-center justify-center overflow-hidden min-h-[320px]"></div>
+        <div id="previewStage" class="h-[52vh] min-h-[300px] lg:h-auto lg:flex-1 shrink-0 lg:shrink relative bg-slate-200/80 flex items-center justify-center overflow-hidden"></div>
 
         <!-- Sidebar Detail Dokumen -->
-        <div class="w-full lg:w-80 bg-white border-t lg:border-t-0 lg:border-l border-slate-200 p-5 overflow-y-auto shrink-0 space-y-4">
+        <div class="w-full lg:w-80 bg-white border-t lg:border-t-0 lg:border-l border-slate-200 p-4 sm:p-5 lg:overflow-y-auto shrink-0 space-y-4">
           <div class="flex flex-wrap gap-1.5">
             <span id="previewBadgeProfesi" class="px-2.5 py-1 rounded-lg text-xs font-semibold"></span>
             <span id="previewBadgeSifat" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700"></span>
@@ -2862,9 +2865,12 @@ function jsonResponse_(obj) {
       activeBlobUrl: null,
       isLoading: false,
       activePreviewItem: null,
-      renderLimit: 24,
+      archivePage: 1,
+      archivePageSize: 20,
       searchTimer: null,
       initialHashHandled: false,
+      _hasModalHistoryState: false,
+      _ignoreNextPop: false,
       dirty: {
         dashboard: true,
         arsip: true,
@@ -2883,8 +2889,8 @@ function jsonResponse_(obj) {
       updateSearchClearButtons();
       clearTimeout(state.searchTimer);
       state.searchTimer = setTimeout(() => {
-        state.renderLimit = 24;
-        applyFilters();
+        state.archivePage = 1;
+        applyFilters(true);
       }, 180);
     }
 
@@ -3433,7 +3439,7 @@ function jsonResponse_(obj) {
       safeLocalStorageSet(STORAGE_KEYS.PINS, JSON.stringify(state.pinnedIds));
       markDirty('dashboard', 'arsip');
       if (state.currentPage === 'dashboard') renderDashboard();
-      else if (state.currentPage === 'arsip') applyFilters();
+      else if (state.currentPage === 'arsip') applyFilters(false);
     }
 
     function getFormStat(id) {
@@ -3537,12 +3543,12 @@ function jsonResponse_(obj) {
       updateSearchClearButtons();
       clearTimeout(state.searchTimer);
       state.searchTimer = setTimeout(() => {
-        state.renderLimit = 24;
+        state.archivePage = 1;
         markDirty('arsip');
         if (val && state.currentPage !== 'arsip') {
           navigateTo('arsip');
         } else {
-          applyFilters();
+          applyFilters(true);
         }
       }, 180);
     }
@@ -3586,7 +3592,7 @@ function jsonResponse_(obj) {
         else if (filterObj.status === 'Revisi') state.activeQuickChip = 'revisi';
       }
       updateQuickChipStyles();
-      state.renderLimit = 24;
+      state.archivePage = 1;
       markDirty('arsip');
       navigateTo('arsip');
     }
@@ -3637,7 +3643,7 @@ function jsonResponse_(obj) {
         if (state.dirty.dashboard) renderDashboard();
         else if (state.dirty.logs && state.isLogDropdownOpen) renderActivityLogs();
       } else if (page === 'arsip') {
-        if (state.dirty.arsip) applyFilters();
+        if (state.dirty.arsip) applyFilters(false);
       } else if (page === 'pengaturan') {
         if (state.dirty.master) renderMasterManagementLists();
       }
@@ -3918,7 +3924,7 @@ function jsonResponse_(obj) {
         setLoading(false);
         markDirty('dashboard', 'arsip', 'master');
         if (state.currentPage === 'dashboard') renderDashboard();
-        else if (state.currentPage === 'arsip') applyFilters();
+        else if (state.currentPage === 'arsip') applyFilters(false);
         else if (state.currentPage === 'pengaturan') renderMasterManagementLists();
 
         // Deep-link QR Code (#form=KODE) otomatis buka Live Preview saat pertama kali dimuat
@@ -3966,11 +3972,13 @@ function jsonResponse_(obj) {
       const emptyEl = document.getElementById('emptyState');
 
       if (!loadingEl) return;
+      const pagEl = document.getElementById('paginationContainer');
       if (isLoading) {
         loadingEl.classList.remove('hidden');
         if (gridEl) gridEl.classList.add('hidden');
         if (tableEl) tableEl.classList.add('hidden');
         if (emptyEl) emptyEl.classList.add('hidden');
+        if (pagEl) pagEl.classList.add('hidden');
       } else {
         loadingEl.classList.add('hidden');
       }
@@ -4134,7 +4142,8 @@ function jsonResponse_(obj) {
       renderArchiveList();
     }
 
-    function applyFilters() {
+    function applyFilters(resetPage = true) {
+      if (resetPage) state.archivePage = 1;
       updateSearchClearButtons();
       updateQuickChipCounts();
 
@@ -4195,9 +4204,10 @@ function jsonResponse_(obj) {
       state.onlyPinned = false;
       state.onlyNeedsReview = false;
       state.activeQuickChip = 'all';
+      state.archivePage = 1;
       updateQuickChipStyles();
       updateSearchClearButtons();
-      if (triggerApply) applyFilters();
+      if (triggerApply) applyFilters(true);
     }
 
     function toggleSelectForm(id, checked) {
@@ -4208,11 +4218,21 @@ function jsonResponse_(obj) {
       updateBatchBarUI();
     }
 
+    function getCurrentPageItems() {
+      const pageSize = state.archivePageSize || 20;
+      const total = state.filteredForms.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      const safePage = Math.min(Math.max(1, state.archivePage || 1), totalPages);
+      const start = (safePage - 1) * pageSize;
+      return state.filteredForms.slice(start, start + pageSize);
+    }
+
     function toggleSelectAllVisible(forceState) {
       if (!isAdminSession()) return;
-      const allSelected = state.filteredForms.length > 0 && state.filteredForms.every(f => state.selectedIds.has(String(f.id)));
+      const pageItems = getCurrentPageItems();
+      const allSelected = pageItems.length > 0 && pageItems.every(f => state.selectedIds.has(String(f.id)));
       const next = (typeof forceState === 'boolean') ? forceState : !allSelected;
-      state.filteredForms.forEach(f => {
+      pageItems.forEach(f => {
         if (next) state.selectedIds.add(String(f.id));
         else state.selectedIds.delete(String(f.id));
       });
@@ -4236,7 +4256,8 @@ function jsonResponse_(obj) {
       if (countEl) countEl.textContent = count;
       if (bar) bar.classList.toggle('hidden', !isAdminSession() || count === 0);
       if (chkAll) {
-        chkAll.checked = state.filteredForms.length > 0 && state.filteredForms.every(f => state.selectedIds.has(String(f.id)));
+        const pageItems = getCurrentPageItems();
+        chkAll.checked = pageItems.length > 0 && pageItems.every(f => state.selectedIds.has(String(f.id)));
       }
     }
 
@@ -4289,8 +4310,7 @@ function jsonResponse_(obj) {
       const gridEl = document.getElementById('gridContainer');
       const tableEl = document.getElementById('tableContainer');
       const tbodyEl = document.getElementById('tableBody');
-      const loadMoreWrap = document.getElementById('loadMoreContainer');
-      const loadMoreLabel = document.getElementById('loadMoreLabel');
+      const pagWrap = document.getElementById('paginationContainer');
 
       if (!gridEl || !tableEl || !emptyEl) return;
       const total = state.filteredForms.length;
@@ -4301,14 +4321,20 @@ function jsonResponse_(obj) {
         emptyEl.classList.remove('hidden');
         gridEl.classList.add('hidden');
         tableEl.classList.add('hidden');
-        if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
+        if (pagWrap) pagWrap.classList.add('hidden');
         return;
       }
 
-      emptyEl.classList.add('hidden');
-      const visibleItems = state.filteredForms.slice(0, state.renderLimit);
-      const remaining = total - visibleItems.length;
+      const pageSize = state.archivePageSize || 20;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (state.archivePage > totalPages) state.archivePage = totalPages;
+      if (state.archivePage < 1) state.archivePage = 1;
 
+      const startIdx = (state.archivePage - 1) * pageSize;
+      const endIdx = Math.min(startIdx + pageSize, total);
+      const visibleItems = state.filteredForms.slice(startIdx, endIdx);
+
+      emptyEl.classList.add('hidden');
       if (state.viewMode === 'table') {
         gridEl.classList.add('hidden');
         tableEl.classList.remove('hidden');
@@ -4319,26 +4345,75 @@ function jsonResponse_(obj) {
         gridEl.innerHTML = visibleItems.map(item => createThumbnailCardHTML(item)).join('');
       }
 
-      if (loadMoreWrap) {
-        if (remaining > 0) {
-          loadMoreWrap.classList.remove('hidden');
-          if (loadMoreLabel) {
-            loadMoreLabel.textContent = `Muat Lebih Banyak (${remaining} tersisa dari ${total})`;
-          }
-        } else {
-          loadMoreWrap.classList.add('hidden');
-        }
+      renderPaginationUI(total, totalPages, startIdx + 1, endIdx);
+    }
+
+    function buildPageNumbers(current, total) {
+      if (total <= 7) {
+        return Array.from({ length: total }, (_, i) => i + 1);
       }
+      const pages = [1];
+      let start = Math.max(2, current - 1);
+      let end = Math.min(total - 1, current + 1);
+      if (current <= 3) { start = 2; end = 4; }
+      if (current >= total - 2) { start = total - 3; end = total - 1; }
+      if (start > 2) pages.push('...');
+      for (let i = start; i <= end; i++) pages.push(i);
+      if (end < total - 1) pages.push('...');
+      pages.push(total);
+      return pages;
     }
 
-    function loadMoreArchives() {
-      state.renderLimit += 24;
-      renderArchiveList();
+    function renderPaginationUI(total, totalPages, fromNum, toNum) {
+      const pagWrap = document.getElementById('paginationContainer');
+      const infoEl = document.getElementById('paginationInfo');
+      const ctrlEl = document.getElementById('paginationControls');
+      if (!pagWrap || !infoEl || !ctrlEl) return;
+
+      pagWrap.classList.remove('hidden');
+      infoEl.innerHTML = `Menampilkan <strong class="text-slate-900">${fromNum}–${toNum}</strong> dari <strong class="text-slate-900">${total}</strong> dokumen • Halaman <strong class="text-blue-700">${state.archivePage}</strong> dari ${totalPages}`;
+
+      const prevDisabled = state.archivePage <= 1;
+      const nextDisabled = state.archivePage >= totalPages;
+      const pageList = buildPageNumbers(state.archivePage, totalPages);
+
+      const prevBtn = `
+        <button type="button" ${prevDisabled ? 'disabled' : `onclick="goToArchivePage(${state.archivePage - 1})"`}
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${prevDisabled ? 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300'}">
+          <i class="fa-solid fa-chevron-left text-[10px]"></i><span>Prev</span>
+        </button>`;
+
+      const numBtns = pageList.map(p => {
+        if (p === '...') {
+          return `<span class="px-2 py-1 text-xs font-bold text-slate-400 select-none">…</span>`;
+        }
+        const active = p === state.archivePage;
+        return `
+          <button type="button" onclick="goToArchivePage(${p})" aria-current="${active ? 'page' : 'false'}"
+            class="min-w-[34px] h-8 px-2.5 rounded-xl text-xs font-bold border transition-colors ${active ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300'}">
+            ${p}
+          </button>`;
+      }).join('');
+
+      const nextBtn = `
+        <button type="button" ${nextDisabled ? 'disabled' : `onclick="goToArchivePage(${state.archivePage + 1})"`}
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${nextDisabled ? 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300'}">
+          <span>Next</span><i class="fa-solid fa-chevron-right text-[10px]"></i>
+        </button>`;
+
+      ctrlEl.innerHTML = prevBtn + numBtns + nextBtn;
     }
 
-    function showAllArchives() {
-      state.renderLimit = state.filteredForms.length || 24;
+    function goToArchivePage(pageNum) {
+      const pageSize = state.archivePageSize || 20;
+      const totalPages = Math.max(1, Math.ceil(state.filteredForms.length / pageSize));
+      const target = Math.min(Math.max(1, Number(pageNum) || 1), totalPages);
+      if (target === state.archivePage) return;
+      state.archivePage = target;
       renderArchiveList();
+      updateBatchBarUI();
+      const scroller = document.getElementById('mainScrollArea');
+      if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     /* ===================================================================== */
@@ -4754,7 +4829,12 @@ function jsonResponse_(obj) {
         profIconEl.innerHTML = `<i class="fa-solid ${escapeAttr(prof.icon)}"></i>`;
       }
 
-      document.getElementById('previewKode').textContent = item.kode;
+      const elPreviewKode = document.getElementById('previewKode');
+      if (elPreviewKode) {
+        const kodeClean = String(item.kode || '').trim();
+        elPreviewKode.textContent = kodeClean;
+        elPreviewKode.classList.toggle('hidden', !kodeClean);
+      }
       document.getElementById('previewVersi').textContent = item.versi || 'Rev. 01';
       document.getElementById('previewNama').textContent = item.nama;
       document.getElementById('previewDeskripsi').textContent = item.deskripsi || 'Tidak ada catatan tambahan untuk formulir ini.';
@@ -5720,7 +5800,7 @@ function jsonResponse_(obj) {
             loadForms();
           } else {
             if (state.currentPage === 'dashboard') renderDashboard();
-            else if (state.currentPage === 'arsip') applyFilters();
+            else if (state.currentPage === 'arsip') applyFilters(false);
           }
           addActivityLog(`Memulihkan data dari file backup (${parsed.forms.length} entri).`, 'update');
           showToast('Data cadangan berhasil dipulihkan!', 'success');
@@ -5861,7 +5941,7 @@ function jsonResponse_(obj) {
       markDirty('dashboard', 'arsip', 'master', 'logs');
       renderUserProfile();
       if (state.currentPage === 'dashboard') renderDashboard();
-      else if (state.currentPage === 'arsip') applyFilters();
+      else if (state.currentPage === 'arsip') applyFilters(false);
       else if (state.currentPage === 'pengaturan') renderMasterManagementLists();
       addActivityLog(`Beralih sesi ke '${state.user.name}' (${state.user.role}).`, 'login');
       closeModal('profileModal');
@@ -5963,14 +6043,30 @@ function jsonResponse_(obj) {
       }
     });
 
+    const MODAL_STACK_IDS = ['qrModal', 'deleteModal', 'profileModal', 'previewModal'];
+
+    function hasAnyOpenModal() {
+      return MODAL_STACK_IDS.some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      });
+    }
+
     function openModal(id) {
       const el = document.getElementById(id);
       if (!el) return;
+      const wasHidden = el.classList.contains('hidden');
       el.classList.remove('hidden');
       el.classList.add('flex');
+      if (wasHidden && !state._hasModalHistoryState) {
+        try {
+          history.pushState({ eArsipModalOpen: true }, '');
+          state._hasModalHistoryState = true;
+        } catch (e) {}
+      }
     }
 
-    function closeModal(id) {
+    function closeModal(id, fromPopState = false) {
       const el = document.getElementById(id);
       if (!el || el.classList.contains('hidden')) return;
       el.classList.add('hidden');
@@ -5983,7 +6079,43 @@ function jsonResponse_(obj) {
           state.activeBlobUrl = null;
         }
       }
+
+      if (!fromPopState && state._hasModalHistoryState) {
+        setTimeout(() => {
+          if (!hasAnyOpenModal() && state._hasModalHistoryState) {
+            state._hasModalHistoryState = false;
+            if (history.state && history.state.eArsipModalOpen) {
+              state._ignoreNextPop = true;
+              try { history.back(); } catch (e) { state._ignoreNextPop = false; }
+              setTimeout(() => { state._ignoreNextPop = false; }, 250);
+            }
+          }
+        }, 0);
+      }
     }
+
+    window.addEventListener('popstate', () => {
+      if (state._ignoreNextPop) {
+        state._ignoreNextPop = false;
+        return;
+      }
+      for (const id of MODAL_STACK_IDS) {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden')) {
+          closeModal(id, true);
+          if (hasAnyOpenModal()) {
+            try {
+              history.pushState({ eArsipModalOpen: true }, '');
+              state._hasModalHistoryState = true;
+            } catch (e) {}
+          } else {
+            state._hasModalHistoryState = false;
+          }
+          return;
+        }
+      }
+      state._hasModalHistoryState = false;
+    });
 
     function copyTextToClipboard(text, successMsg = 'Berhasil disalin ke clipboard!') {
       if (navigator.clipboard && window.isSecureContext) {
