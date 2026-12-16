@@ -817,7 +817,7 @@
                 class="admin-only inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors">
                 <i class="fa-solid fa-plus"></i> Tambah
               </button>
-              <button type="button" onclick="printMasterDocumentList()" title="Cetak Daftar Induk Formulir untuk Audit / Akreditasi"
+              <button type="button" onclick="openMasterPrintModal()" title="Pengaturan & Cetak Daftar Induk Formulir (A4 / F4 Portrait & Landscape)"
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 transition-colors">
                 <i class="fa-solid fa-print"></i> <span class="hidden sm:inline">Daftar Induk</span>
               </button>
@@ -1370,18 +1370,31 @@
 
         <!-- Baris 2: Toolbar Aksi Responsif (Wrap Rapi di Mobile & Desktop) -->
         <div class="px-3.5 sm:px-5 pb-3 pt-1.5 flex flex-wrap items-center gap-1.5 sm:gap-2 border-t border-slate-800/80">
-          <!-- Kontrol Ukuran Kertas A4 / F4 Auto-Fit + Tombol Print -->
-          <div class="inline-flex items-center bg-slate-900 border border-slate-700 rounded-xl p-0.5 max-w-full">
-            <select id="printPaperSize" title="Pilih Ukuran Kertas & Orientasi"
-              class="bg-transparent text-slate-200 text-xs font-semibold pl-2 pr-1 py-1.5 outline-none cursor-pointer max-w-[140px] sm:max-w-none truncate">
-              <option value="A4-portrait" class="bg-slate-900 text-white">Kertas A4 (Portrait)</option>
-              <option value="A4-landscape" class="bg-slate-900 text-white">Kertas A4 (Landscape)</option>
-              <option value="F4-portrait" class="bg-slate-900 text-white">Kertas F4 / Folio (Portrait)</option>
-              <option value="F4-landscape" class="bg-slate-900 text-white">Kertas F4 / Folio (Landscape)</option>
+          <!-- Kontrol Ukuran Kertas A4 / F4 + Margin Auto-Fit / Kustom + Tombol Print -->
+          <div class="inline-flex flex-wrap items-center bg-slate-900 border border-slate-700 rounded-xl p-0.5 max-w-full gap-0.5">
+            <select id="printPaperSize" onchange="handlePrintSettingChange()" title="Pilih Ukuran Kertas & Orientasi"
+              class="bg-transparent text-slate-200 text-xs font-semibold pl-2 pr-1 py-1.5 outline-none cursor-pointer max-w-[132px] sm:max-w-none truncate">
+              <option value="A4-portrait" class="bg-slate-900 text-white">A4 (Portrait)</option>
+              <option value="A4-landscape" class="bg-slate-900 text-white">A4 (Landscape)</option>
+              <option value="F4-portrait" class="bg-slate-900 text-white">F4 / Folio (Portrait)</option>
+              <option value="F4-landscape" class="bg-slate-900 text-white">F4 / Folio (Landscape)</option>
             </select>
+            <span class="text-slate-700 select-none">|</span>
+            <select id="printMarginPreset" onchange="handlePrintMarginPresetChange(this.value)" title="Pilih Pengaturan Margin Cetak"
+              class="bg-transparent text-teal-300 text-xs font-semibold pl-1.5 pr-1 py-1.5 outline-none cursor-pointer max-w-[128px] sm:max-w-none truncate">
+              <option value="auto" class="bg-slate-900 text-white">Margin: Auto-Fit</option>
+              <option value="standard" class="bg-slate-900 text-white">Standar (20/15mm)</option>
+              <option value="narrow" class="bg-slate-900 text-white">Tipis (10mm)</option>
+              <option value="none" class="bg-slate-900 text-white">Tanpa Margin (0mm)</option>
+              <option value="custom" class="bg-slate-900 text-white">Atur Margin (mm)...</option>
+            </select>
+            <button type="button" id="btnToggleCustomMargin" onclick="toggleCustomMarginBar()" title="Atur Margin Manual (mm)"
+              class="px-2 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 transition-colors">
+              <i class="fa-solid fa-sliders"></i>
+            </button>
             <button type="button" id="btnPreviewPrint" onclick="executeSmartPrint()"
               class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors shrink-0">
-              <i class="fa-solid fa-print"></i> <span>Print Fit</span>
+              <i class="fa-solid fa-print"></i> <span>Print</span>
             </button>
           </div>
           <!-- Unduh (Selalu Tampil & Mudah Dijangkau di Mobile) -->
@@ -1404,6 +1417,42 @@
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors shrink-0">
             <i class="fa-regular fa-copy"></i> <span class="hidden sm:inline">Salin Link</span>
           </button>
+        </div>
+
+        <!-- Baris 3 (Opsional): Pengaturan Margin Kustom (mm) -->
+        <div id="customMarginBar" class="hidden px-3.5 sm:px-5 py-2.5 bg-slate-900/95 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <span class="font-bold text-teal-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-ruler-combined"></i> Margin Manual (mm):
+            </span>
+            <label class="inline-flex items-center gap-1 text-slate-300">
+              <span>Atas</span>
+              <input type="number" id="marginTopInput" min="0" max="60" step="1" value="15" oninput="saveCustomMarginInputs()"
+                class="w-14 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-white font-mono text-xs text-center focus:border-teal-400 outline-none">
+            </label>
+            <label class="inline-flex items-center gap-1 text-slate-300">
+              <span>Bawah</span>
+              <input type="number" id="marginBottomInput" min="0" max="60" step="1" value="15" oninput="saveCustomMarginInputs()"
+                class="w-14 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-white font-mono text-xs text-center focus:border-teal-400 outline-none">
+            </label>
+            <label class="inline-flex items-center gap-1 text-slate-300">
+              <span>Kiri</span>
+              <input type="number" id="marginLeftInput" min="0" max="60" step="1" value="15" oninput="saveCustomMarginInputs()"
+                class="w-14 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-white font-mono text-xs text-center focus:border-teal-400 outline-none">
+            </label>
+            <label class="inline-flex items-center gap-1 text-slate-300">
+              <span>Kanan</span>
+              <input type="number" id="marginRightInput" min="0" max="60" step="1" value="15" oninput="saveCustomMarginInputs()"
+                class="w-14 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-white font-mono text-xs text-center focus:border-teal-400 outline-none">
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="applyQuickCustomMargin(10,10,10,10)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300">10mm</button>
+            <button type="button" onclick="applyQuickCustomMargin(20,20,15,20)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300">20/15mm</button>
+            <button type="button" onclick="handlePrintMarginPresetChange('auto')" class="px-2.5 py-1 rounded-md bg-teal-600/20 hover:bg-teal-600/30 border border-teal-500/30 text-[11px] font-semibold text-teal-300">
+              Kembali Auto-Fit
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1450,9 +1499,9 @@
 
           <!-- Info Print A4/F4 + Statistik 3 Metrik (Dilihat, Diunduh, Dicetak) -->
           <div class="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200/70 text-[11px] text-indigo-800 leading-relaxed space-y-1.5">
-            <div>
+            <div id="previewMarginInfoText">
               <i class="fa-solid fa-print mr-1 text-indigo-600"></i>
-              <strong>Cetak Otomatis Fit (A4 / F4):</strong> Margin otomatis disetel presisi <strong>Atas 2 cm, Bawah 2 cm, Kiri 1,5 cm, Kanan 2 cm</strong>.
+              <strong>Mode Cetak:</strong> Kertas <strong>A4 Portrait</strong> • Margin <strong>Auto-Fit</strong> (menyesuaikan otomatis ukuran dokumen agar pas 1 halaman).
             </div>
             <div class="text-[10px] text-indigo-700/90 pt-1.5 border-t border-indigo-200/60 grid grid-cols-3 gap-1 text-center">
               <span class="bg-white/70 rounded py-1"><i class="fa-regular fa-eye mr-0.5"></i> <strong id="previewStatViews">0</strong>x</span>
@@ -1545,6 +1594,115 @@
         <button type="button" onclick="closeModal('qrModal')"
           class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100">
           Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL PENGATURAN CETAK DAFTAR INDUK (A4 / F4 PORTRAIT & LANDSCAPE)    -->
+  <!-- ===================================================================== -->
+  <div id="masterPrintModal" onclick="if(event.target===this) closeModal('masterPrintModal')" class="fixed inset-0 z-[65] hidden items-center justify-center p-3 sm:p-4 bg-slate-950/70">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-fade-up border border-slate-200">
+      <div class="px-5 py-4 bg-gradient-to-r from-navy-950 to-indigo-950 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-indigo-500/25 border border-indigo-400/30 text-indigo-200 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-print text-base"></i>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold">Cetak Daftar Induk Formulir</h3>
+            <p class="text-[11px] text-indigo-200">RSUD Cengkareng — Tata Letak Presisi A4 & F4</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('masterPrintModal')" class="text-slate-300 hover:text-white p-1.5 rounded-lg hover:bg-white/10">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs sm:text-sm max-h-[78vh] overflow-y-auto">
+        <!-- Pilihan Ukuran Kertas & Orientasi -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Ukuran Kertas</label>
+            <select id="masterPaperSize" onchange="updateMasterPrintSummary()"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:border-indigo-500 outline-none">
+              <option value="A4">Kertas A4 (210 × 297 mm)</option>
+              <option value="F4">Kertas F4 / Folio (215 × 330 mm)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Orientasi Halaman</label>
+            <select id="masterOrientation" onchange="updateMasterPrintSummary()"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:border-indigo-500 outline-none">
+              <option value="portrait" selected>Portrait (Tegak — Presisi)</option>
+              <option value="landscape">Landscape (Mendatar)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Pengaturan Margin Daftar Induk -->
+        <div class="space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Pengaturan Margin</label>
+              <select id="masterMarginPreset" onchange="handleMasterMarginChange(this.value)"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:border-indigo-500 outline-none">
+                <option value="auto">Auto-Fit (Otomatis Presisi)</option>
+                <option value="standard">Standar (Atas/Bawah 15mm, Ki/Ka 12mm)</option>
+                <option value="narrow">Tipis (8 mm Semua Sisi)</option>
+                <option value="custom">Atur Margin Manual (mm)...</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Cakupan Data</label>
+              <select id="masterDataScope" onchange="updateMasterPrintSummary()"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:border-indigo-500 outline-none">
+                <option value="filtered">Sesuai Filter Saat Ini</option>
+                <option value="all">Seluruh Dokumen Arsip</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Input Margin Kustom Daftar Induk -->
+          <div id="masterCustomMarginBox" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <p class="text-[11px] font-bold text-slate-700"><i class="fa-solid fa-ruler-combined text-indigo-600 mr-1"></i>Ukuran Margin Kustom (mm):</p>
+            <div class="grid grid-cols-4 gap-2 text-xs">
+              <div>
+                <span class="block text-[10px] text-slate-500 mb-0.5">Atas</span>
+                <input type="number" id="masterMarginTop" min="0" max="50" value="12" oninput="updateMasterPrintSummary()"
+                  class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-center">
+              </div>
+              <div>
+                <span class="block text-[10px] text-slate-500 mb-0.5">Bawah</span>
+                <input type="number" id="masterMarginBottom" min="0" max="50" value="12" oninput="updateMasterPrintSummary()"
+                  class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-center">
+              </div>
+              <div>
+                <span class="block text-[10px] text-slate-500 mb-0.5">Kiri</span>
+                <input type="number" id="masterMarginLeft" min="0" max="50" value="10" oninput="updateMasterPrintSummary()"
+                  class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-center">
+              </div>
+              <div>
+                <span class="block text-[10px] text-slate-500 mb-0.5">Kanan</span>
+                <input type="number" id="masterMarginRight" min="0" max="50" value="10" oninput="updateMasterPrintSummary()"
+                  class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-center">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ringkasan Tata Letak -->
+        <div id="masterPrintSummaryBox" class="p-3.5 rounded-xl bg-indigo-50/80 border border-indigo-200/80 text-xs text-indigo-900 leading-relaxed"></div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
+        <button type="button" onclick="closeModal('masterPrintModal')"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 transition-colors">
+          Batal
+        </button>
+        <button type="button" onclick="printMasterDocumentList()"
+          class="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">
+          <i class="fa-solid fa-print"></i> Cetak Daftar Induk
         </button>
       </div>
     </div>
@@ -1680,6 +1838,7 @@ function doGet(e) {
     const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : '';
     if (action === 'ping') return jsonResponse_(apiPing());
     if (action === 'list') return jsonResponse_(apiGetForms());
+    if (action === 'getFileBase64') return jsonResponse_(apiGetFileBase64(e.parameter.fileId));
 
     // Mode Native Web App Google Apps Script
     return HtmlService.createHtmlOutputFromFile('index')
@@ -1700,6 +1859,7 @@ function doPost(e) {
     if (payload.action === 'create') return jsonResponse_(apiCreateForm(payload.data));
     if (payload.action === 'update') return jsonResponse_(apiUpdateForm(payload.data));
     if (payload.action === 'delete') return jsonResponse_(apiDeleteForm(payload.id));
+    if (payload.action === 'getFileBase64') return jsonResponse_(apiGetFileBase64(payload.fileId));
     throw new Error('Action tidak dikenali: ' + payload.action);
   } catch (err) {
     return jsonResponse_({ status: 'error', message: err.toString() });
@@ -1883,6 +2043,33 @@ function apiDeleteForm(id) {
   }
 }
 
+function apiGetFileBase64(fileId) {
+  try {
+    if (!fileId) throw new Error('File ID tidak valid.');
+    const file = DriveApp.getFileById(fileId);
+    const origMime = file.getMimeType();
+    let blob;
+    if (origMime && origMime.indexOf('application/vnd.google-apps.') === 0) {
+      blob = file.getAs(MimeType.PDF);
+    } else {
+      blob = file.getBlob();
+    }
+    const bytes = blob.getBytes();
+    if (bytes.length > 15 * 1024 * 1024) {
+      throw new Error('Ukuran file melebihi 15MB untuk cetak langsung.');
+    }
+    return {
+      status: 'success',
+      fileId: fileId,
+      fileName: blob.getName() || file.getName(),
+      mimeType: blob.getContentType() || origMime || 'application/pdf',
+      base64: Utilities.base64Encode(bytes)
+    };
+  } catch (err) {
+    return { status: 'error', message: err.toString() };
+  }
+}
+
 function uploadToDrive_(base64Data, targetFileName, mimeType, fileSize) {
   const folder = DriveApp.getFolderById(CONFIG.DRIVE_FOLDER_ID);
   const decoded = Utilities.base64Decode(base64Data);
@@ -1973,7 +2160,8 @@ function jsonResponse_(obj) {
       LOG_OPEN: 'medarsip_v3_log_dropdown_open',
       CUSTOM_ADMIN_PIN: 'medarsip_v3_custom_admin_pin',
       MASTER_PROFESSIONS: 'medarsip_v4_master_professions',
-      MASTER_CATEGORIES: 'medarsip_v4_master_categories'
+      MASTER_CATEGORIES: 'medarsip_v4_master_categories',
+      PRINT_MARGIN: 'medarsip_v4_print_margin'
     };
 
     // PIN Bawaan HN IGD (Administrator) terenkode XOR (20052003), bisa diubah sewaktu-waktu oleh Administrator
@@ -2863,8 +3051,16 @@ function jsonResponse_(obj) {
       deleteTargetId: null,
       confirmActionCallback: null,
       activeBlobUrl: null,
+      fileBlobCache: {},
       isLoading: false,
       activePreviewItem: null,
+      printMargin: {
+        preset: 'auto',
+        top: 15,
+        bottom: 15,
+        left: 15,
+        right: 15
+      },
       archivePage: 1,
       archivePageSize: 20,
       searchTimer: null,
@@ -2923,6 +3119,7 @@ function jsonResponse_(obj) {
         }
         renderBrandLogos();
         updatePinStatusUI();
+        loadPrintMarginPrefs();
 
         // Otomatis masuk sebagai Perawat IGD (Staf) pada pembukaan pertama
         state.user = { ...SESSION_ACCOUNTS.staf };
@@ -3728,6 +3925,7 @@ function jsonResponse_(obj) {
 
           if (action === 'ping') runner.apiPing();
           else if (action === 'list') runner.apiGetForms();
+          else if (action === 'getFileBase64') runner.apiGetFileBase64(payload.fileId);
           else if (action === 'create') runner.apiCreateForm(payload);
           else if (action === 'update') runner.apiUpdateForm(payload);
           else if (action === 'delete') runner.apiDeleteForm(payload);
@@ -3736,9 +3934,12 @@ function jsonResponse_(obj) {
       }
 
       if (mode === 'api') {
-        if (action === 'list' || action === 'ping') {
+        if (action === 'list' || action === 'ping' || action === 'getFileBase64') {
           const sep = state.apiUrl.includes('?') ? '&' : '?';
-          const url = `${state.apiUrl}${sep}action=${encodeURIComponent(action)}&_t=${Date.now()}`;
+          const extra = (action === 'getFileBase64' && payload && payload.fileId)
+            ? `&fileId=${encodeURIComponent(payload.fileId)}`
+            : '';
+          const url = `${state.apiUrl}${sep}action=${encodeURIComponent(action)}${extra}&_t=${Date.now()}`;
           const res = await fetch(url, { method: 'GET', redirect: 'follow' });
           if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
           const json = await res.json();
@@ -4991,25 +5192,178 @@ function jsonResponse_(obj) {
         `;
       }
 
+      updatePreviewMarginInfoUI();
       openModal('previewModal');
       if (autoPrint) {
-        setTimeout(() => executeSmartPrint(), 300);
+        executeSmartPrint();
       }
+    }
+
+    /* ===================================================================== */
+    /* PENGATURAN MARGIN CETAK (AUTO-FIT OTOMATIS & KUSTOM MM)               */
+    /* ===================================================================== */
+    function loadPrintMarginPrefs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.PRINT_MARGIN);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state.printMargin = {
+              preset: parsed.preset || 'auto',
+              top: clampMarginMm(parsed.top, 15),
+              bottom: clampMarginMm(parsed.bottom, 15),
+              left: clampMarginMm(parsed.left, 15),
+              right: clampMarginMm(parsed.right, 15)
+            };
+          }
+        }
+      } catch (e) {}
+
+      const sel = document.getElementById('printMarginPreset');
+      if (sel) sel.value = state.printMargin.preset;
+      const inT = document.getElementById('marginTopInput');
+      const inB = document.getElementById('marginBottomInput');
+      const inL = document.getElementById('marginLeftInput');
+      const inR = document.getElementById('marginRightInput');
+      if (inT) inT.value = state.printMargin.top;
+      if (inB) inB.value = state.printMargin.bottom;
+      if (inL) inL.value = state.printMargin.left;
+      if (inR) inR.value = state.printMargin.right;
+
+      const bar = document.getElementById('customMarginBar');
+      if (bar) bar.classList.toggle('hidden', state.printMargin.preset !== 'custom');
+    }
+
+    function clampMarginMm(val, fallback = 15) {
+      const n = Number(val);
+      if (isNaN(n)) return fallback;
+      return Math.min(60, Math.max(0, Math.round(n)));
+    }
+
+    function savePrintMarginPrefs() {
+      safeLocalStorageSet(STORAGE_KEYS.PRINT_MARGIN, JSON.stringify(state.printMargin));
+      updatePreviewMarginInfoUI();
+    }
+
+    function handlePrintSettingChange() {
+      updatePreviewMarginInfoUI();
+    }
+
+    function handlePrintMarginPresetChange(preset) {
+      state.printMargin.preset = preset || 'auto';
+      const bar = document.getElementById('customMarginBar');
+      if (bar) bar.classList.toggle('hidden', state.printMargin.preset !== 'custom');
+      savePrintMarginPrefs();
+    }
+
+    function toggleCustomMarginBar() {
+      const bar = document.getElementById('customMarginBar');
+      const sel = document.getElementById('printMarginPreset');
+      if (!bar) return;
+      const willShow = bar.classList.contains('hidden');
+      bar.classList.toggle('hidden', !willShow);
+      if (willShow) {
+        state.printMargin.preset = 'custom';
+        if (sel) sel.value = 'custom';
+        savePrintMarginPrefs();
+      }
+    }
+
+    function saveCustomMarginInputs() {
+      state.printMargin.top = clampMarginMm(document.getElementById('marginTopInput')?.value, 15);
+      state.printMargin.bottom = clampMarginMm(document.getElementById('marginBottomInput')?.value, 15);
+      state.printMargin.left = clampMarginMm(document.getElementById('marginLeftInput')?.value, 15);
+      state.printMargin.right = clampMarginMm(document.getElementById('marginRightInput')?.value, 15);
+      state.printMargin.preset = 'custom';
+      const sel = document.getElementById('printMarginPreset');
+      if (sel) sel.value = 'custom';
+      savePrintMarginPrefs();
+    }
+
+    function applyQuickCustomMargin(t, b, l, r) {
+      const inT = document.getElementById('marginTopInput');
+      const inB = document.getElementById('marginBottomInput');
+      const inL = document.getElementById('marginLeftInput');
+      const inR = document.getElementById('marginRightInput');
+      if (inT) inT.value = t;
+      if (inB) inB.value = b;
+      if (inL) inL.value = l;
+      if (inR) inR.value = r;
+      saveCustomMarginInputs();
+    }
+
+    /**
+     * Menghitung dimensi kertas (A4/F4) + margin otomatis/kustom + area cetak aman (availW x availH)
+     */
+    function resolvePrintMetrics(paperChoice = 'A4-portrait', docKind = 'form') {
+      const paperDims = {
+        'A4-portrait':  { w: 210, h: 297, shortLabel: 'A4 Portrait', label: 'A4 Portrait (210 × 297 mm)' },
+        'A4-landscape': { w: 297, h: 210, shortLabel: 'A4 Landscape', label: 'A4 Landscape (297 × 210 mm)' },
+        'F4-portrait':  { w: 215, h: 330, shortLabel: 'F4 Portrait', label: 'F4 / Folio Portrait (215 × 330 mm)' },
+        'F4-landscape': { w: 330, h: 215, shortLabel: 'F4 Landscape', label: 'F4 / Folio Landscape (330 × 215 mm)' }
+      };
+      const paper = paperDims[paperChoice] || paperDims['A4-portrait'];
+      const mode = state.printMargin?.preset || 'auto';
+
+      let m;
+      if (mode === 'standard') {
+        m = { top: 20, right: 20, bottom: 20, left: 15, desc: 'Standar Klinis (A:20 B:20 Ki:15 Ka:20 mm)' };
+      } else if (mode === 'narrow') {
+        m = { top: 10, right: 10, bottom: 10, left: 10, desc: 'Tipis (10 mm semua sisi)' };
+      } else if (mode === 'none') {
+        m = { top: 0, right: 0, bottom: 0, left: 0, desc: 'Tanpa Margin (0 mm)' };
+      } else if (mode === 'custom') {
+        const t = clampMarginMm(state.printMargin.top, 15);
+        const b = clampMarginMm(state.printMargin.bottom, 15);
+        const l = clampMarginMm(state.printMargin.left, 15);
+        const r = clampMarginMm(state.printMargin.right, 15);
+        m = { top: t, right: r, bottom: b, left: l, desc: `Manual (A:${t} B:${b} Ki:${l} Ka:${r} mm)` };
+      } else {
+        // Mode 'auto' (Auto-Fit): menyesuaikan dokumen & ukuran kertas agar pas 1 halaman tanpa terpotong
+        if (docKind === 'image') {
+          m = { top: 6, right: 6, bottom: 6, left: 6, desc: 'Auto-Fit Penuh (6 mm otomatis)' };
+        } else {
+          m = { top: 12, right: 12, bottom: 12, left: 12, desc: 'Auto-Fit Formulir (12 mm otomatis)' };
+        }
+      }
+
+      const availW = Math.max(40, paper.w - m.left - m.right);
+      const availH = Math.max(40, paper.h - m.top - m.bottom - 1);
+      return {
+        paper,
+        margin: m,
+        sizeCss: `${paper.w}mm ${paper.h}mm`,
+        marginCss: `${m.top}mm ${m.right}mm ${m.bottom}mm ${m.left}mm`,
+        availW,
+        availH
+      };
+    }
+
+    function updatePreviewMarginInfoUI() {
+      const box = document.getElementById('previewMarginInfoText');
+      if (!box) return;
+      const paperChoice = document.getElementById('printPaperSize')?.value || 'A4-portrait';
+      const item = state.activePreviewItem;
+      const rawUrl = item ? (item.previewUrl || item.fileUrl || '') : '';
+      const isImgOrDrive = item && (
+        Boolean(item.fileId || extractDriveIdFromUrl(rawUrl)) ||
+        (item.fileType || '').startsWith('image/') ||
+        /\.(png|jpg|jpeg|webp)$/i.test(item.fileName || '')
+      );
+      const metrics = resolvePrintMetrics(paperChoice, isImgOrDrive ? 'image' : 'form');
+      box.innerHTML = `
+        <i class="fa-solid fa-print mr-1 text-indigo-600"></i>
+        <strong>Cetak Siap Fit:</strong> Kertas <strong>${escapeHtml(metrics.paper.shortLabel)}</strong> • Margin <strong>${escapeHtml(metrics.margin.desc)}</strong>.
+      `;
     }
 
     /**
      * Helper penyusun dokumen HTML cetak / unduhan template resmi RSUD Cengkareng
      */
     function buildPrintableFormHTML(item, paperChoice = 'A4-portrait', autoTriggerPrint = true) {
-      const paperConfigs = {
-        'A4-portrait':  { sizeCss: '210mm 297mm', label: 'A4 Portrait (210 × 297 mm)', maxW: '175mm' },
-        'A4-landscape': { sizeCss: '297mm 210mm', label: 'A4 Landscape (297 × 210 mm)', maxW: '262mm' },
-        'F4-portrait':  { sizeCss: '215mm 330mm', label: 'F4 / Folio Portrait (215 × 330 mm)', maxW: '180mm' },
-        'F4-landscape': { sizeCss: '330mm 215mm', label: 'F4 / Folio Landscape (330 × 215 mm)', maxW: '295mm' }
-      };
-      const cfg = paperConfigs[paperChoice] || paperConfigs['A4-portrait'];
       const rawUrl = item.previewUrl || item.fileUrl || '';
       const isImage = (item.fileType || '').startsWith('image/') || /\.(png|jpg|jpeg|webp)$/i.test(item.fileName || '');
+      const metrics = resolvePrintMetrics(paperChoice, isImage && rawUrl ? 'image' : 'form');
       const logoMarkup = state.customLogo
         ? `<img src="${escapeAttr(state.customLogo)}" style="width:52px;height:52px;object-fit:contain;" />`
         : DEFAULT_RSUD_LOGO_SVG;
@@ -5021,8 +5375,8 @@ function jsonResponse_(obj) {
           <title>Formulir ${escapeHtml(item.kode)} - ${escapeHtml(item.nama)}</title>
           <style>
             @page {
-              size: ${cfg.sizeCss};
-              margin: 20mm 20mm 20mm 15mm;
+              size: ${metrics.sizeCss};
+              margin: ${metrics.marginCss};
             }
             * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             html, body {
@@ -5034,9 +5388,9 @@ function jsonResponse_(obj) {
             }
             .sheet {
               width: 100%;
-              max-width: ${cfg.maxW};
+              max-width: ${metrics.availW}mm;
               margin: 0 auto;
-              padding: ${autoTriggerPrint ? '0' : '16mm 14mm'};
+              padding: ${autoTriggerPrint ? '0' : '14mm 12mm'};
             }
             .kop {
               display: flex;
@@ -5088,8 +5442,8 @@ function jsonResponse_(obj) {
             .ttd-space { height: 55px; }
             .fit-img {
               display: block;
-              max-width: 100%;
-              max-height: 255mm;
+              max-width: ${metrics.availW}mm;
+              max-height: ${metrics.availH}mm;
               width: auto;
               height: auto;
               margin: 0 auto;
@@ -5112,7 +5466,7 @@ function jsonResponse_(obj) {
                 </div>
                 <div class="kop-kode">
                   <div class="kode-box">${escapeHtml(item.kode)}</div>
-                  <div style="font-size:8.5pt;color:#475569;margin-top:3px;">${escapeHtml(item.versi || 'Rev. 01')} • ${escapeHtml(cfg.label)}</div>
+                  <div style="font-size:8.5pt;color:#475569;margin-top:3px;">${escapeHtml(item.versi || 'Rev. 01')} • ${escapeHtml(metrics.paper.label)}</div>
                 </div>
               </div>
 
@@ -5183,22 +5537,70 @@ function jsonResponse_(obj) {
     }
 
     /**
-     * Cetak Otomatis Fit di Ukuran Kertas A4 atau F4/Folio (Portrait & Landscape)
+     * Helper membuat halaman HTML cetak untuk gambar / halaman scan dengan ukuran kertas & margin presisi
      */
-    function executeSmartPrint() {
+    function buildImageFitPrintHTML(title, imgUrl, fallbackUrl, paperChoice) {
+      const metrics = resolvePrintMetrics(paperChoice, 'image');
+      const onErrorAttr = fallbackUrl
+        ? `onerror="if(!this.dataset.retried){this.dataset.retried='1';this.src='${escapeAttr(fallbackUrl)}';}"`
+        : '';
+
+      return `<!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8">
+          <title>Cetak ${escapeHtml(title)}</title>
+          <style>
+            @page {
+              size: ${metrics.sizeCss};
+              margin: ${metrics.marginCss};
+            }
+            * { box-sizing: border-box; }
+            html, body {
+              margin: 0;
+              padding: 0;
+              width: 100%;
+              background: #fff;
+            }
+            .wrap {
+              width: 100%;
+              min-height: ${metrics.availH}mm;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+            }
+            img {
+              display: block;
+              max-width: ${metrics.availW}mm;
+              max-height: ${metrics.availH}mm;
+              width: auto;
+              height: auto;
+              object-fit: contain;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="wrap">
+            <img src="${escapeAttr(imgUrl)}" ${onErrorAttr} alt="${escapeAttr(title)}"
+              onload="setTimeout(function(){ window.focus(); window.print(); }, 200);" />
+          </div>
+        </body>
+        </html>`;
+    }
+
+    /**
+     * Cetak Otomatis Fit di Ukuran Kertas A4 atau F4/Folio (Portrait & Landscape) dengan Margin Auto-Fit / Kustom
+     */
+    async function executeSmartPrint() {
       const item = state.activePreviewItem;
       if (!item) return;
 
       const paperChoice = document.getElementById('printPaperSize')?.value || 'A4-portrait';
-      const paperLabels = {
-        'A4-portrait': 'A4 Portrait',
-        'A4-landscape': 'A4 Landscape',
-        'F4-portrait': 'F4 / Folio Portrait',
-        'F4-landscape': 'F4 / Folio Landscape'
-      };
-      const labelText = paperLabels[paperChoice] || 'A4 Portrait';
       const rawUrl = item.previewUrl || item.fileUrl || '';
-      const isDriveEmbed = rawUrl.includes('drive.google.com');
+      const driveId = item.fileId || extractDriveIdFromUrl(rawUrl);
+      const isImgOrDrive = Boolean(driveId) || (item.fileType || '').startsWith('image/') || /\.(png|jpg|jpeg|webp)$/i.test(item.fileName || '');
+      const metrics = resolvePrintMetrics(paperChoice, isImgOrDrive ? 'image' : 'form');
+      const labelText = `${metrics.paper.shortLabel} (${metrics.margin.desc})`;
 
       incrementFormStat(item.id, 'prints');
       const st = getFormStat(item.id);
@@ -5206,36 +5608,88 @@ function jsonResponse_(obj) {
       if (statPrintsEl) statPrintsEl.textContent = st.prints;
 
       markDirty('dashboard', 'arsip');
-      addActivityLog(`Mencetak formulir ${item.kode} (${item.nama}) ukuran ${labelText}.`, 'info');
+      addActivityLog(`Mencetak formulir ${item.kode} (${item.nama}) — ${labelText}.`, 'info');
 
-      const isDataPdf = rawUrl.startsWith('data:application/pdf');
-      if (isDataPdf && state.activeBlobUrl) {
-        const win = window.open(state.activeBlobUrl, '_blank');
-        if (win) {
-          showToast(`Membuka PDF untuk dicetak pada ukuran ${labelText}...`, 'info');
-          setTimeout(() => { try { win.focus(); win.print(); } catch (e) {} }, 600);
-        } else {
-          showToast('Pop-up diblokir browser. Izinkan pop-up untuk mencetak PDF.', 'error');
-        }
-        return;
-      }
-
-      if (isDriveEmbed) {
-        const printWin = window.open(rawUrl, '_blank', 'noopener,noreferrer');
-        if (!printWin) {
-          showToast('Pop-up diblokir browser. Izinkan pop-up untuk mencetak dokumen Google Drive.', 'info');
-        } else {
-          showToast(`Membuka dokumen Google Drive. Pilih kertas ${labelText} (Fit to Page) saat mencetak.`, 'info');
-        }
-        return;
-      }
-
-      const printWin = window.open('', '_blank', 'width=960,height=760');
+      // Buka jendela cetak secara sinkron saat klik agar tidak diblokir pop-up blocker browser
+      const printWin = window.open('', '_blank', 'width=980,height=780');
       if (!printWin) {
-        showToast('Pop-up diblokir browser. Silakan izinkan pop-up untuk mencetak.', 'error');
+        showToast('Pop-up diblokir browser. Harap izinkan pop-up untuk mencetak formulir.', 'error');
         return;
       }
 
+      // 1. Jika file lokal Base64 PDF (Mode Demo)
+      if (rawUrl.startsWith('data:application/pdf')) {
+        const pdfUrl = state.activeBlobUrl || dataUriToBlobUrl(rawUrl);
+        printWin.location.href = pdfUrl;
+        showToast(`Menyiapkan dialog cetak PDF (${labelText})...`, 'info');
+        setTimeout(() => {
+          try { printWin.focus(); printWin.print(); } catch (e) {}
+        }, 750);
+        return;
+      }
+
+      // 2. Jika dokumen berasal dari Google Drive (memiliki fileId)
+      if (driveId) {
+        const connMode = getConnectionMode();
+        if (connMode === 'native' || connMode === 'api') {
+          printWin.document.open();
+          printWin.document.write(`<!DOCTYPE html>
+            <html lang="id"><head><meta charset="UTF-8"><title>Menyiapkan Cetak...</title>
+            <style>body{font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f8fafc;color:#1e293b;text-align:center;}
+            .box{padding:24px 32px;background:#fff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.06);}</style>
+            </head><body><div class="box"><strong>Menyiapkan dokumen ${escapeHtml(item.kode || '')}...</strong><p style="font-size:13px;color:#64748b;margin-top:6px;">Menyesuaikan ukuran ${escapeHtml(labelText)}</p></div></body></html>`);
+          printWin.document.close();
+
+          try {
+            let cached = state.fileBlobCache[driveId];
+            if (!cached) {
+              const res = await callBackend('getFileBase64', { fileId: driveId });
+              const dataUri = `data:${res.mimeType || 'application/pdf'};base64,${res.base64}`;
+              cached = {
+                blobUrl: dataUriToBlobUrl(dataUri),
+                mimeType: res.mimeType || 'application/pdf',
+                fileName: res.fileName || item.fileName || 'formulir.pdf'
+              };
+              state.fileBlobCache[driveId] = cached;
+            }
+
+            if (cached.mimeType.startsWith('image/')) {
+              printWin.document.open();
+              printWin.document.write(buildImageFitPrintHTML(`${item.kode} - ${item.nama}`, cached.blobUrl, '', paperChoice));
+              printWin.document.close();
+              showToast(`Dialog cetak dibuka — ${labelText}.`, 'success');
+              return;
+            }
+
+            if (cached.mimeType === 'application/pdf' || cached.mimeType.includes('pdf')) {
+              printWin.location.href = cached.blobUrl;
+              showToast(`Membuka dialog cetak PDF — ${metrics.paper.shortLabel} (pilih Fit to Page pada dialog printer).`, 'success');
+              setTimeout(() => {
+                try { printWin.focus(); printWin.print(); } catch (e) {}
+              }, 850);
+              return;
+            }
+          } catch (err) {
+            console.warn('Direct Drive print fallback triggered:', err);
+          }
+        }
+
+        // Fallback Cetak Langsung (Mode Demo tanpa GAS atau jika file Drive terlalu besar)
+        const hiResThumb = `https://drive.google.com/thumbnail?id=${driveId}&sz=w1600`;
+        const altDriveImg = `https://lh3.googleusercontent.com/d/${driveId}=w1600`;
+        printWin.document.open();
+        printWin.document.write(buildImageFitPrintHTML(`${item.kode} - ${item.nama}`, hiResThumb, altDriveImg, paperChoice));
+        printWin.document.close();
+        showToast(
+          connMode === 'demo'
+            ? `Dialog cetak dibuka — ${labelText}. Hubungkan GAS untuk cetak PDF multi-halaman penuh.`
+            : `Dialog cetak dibuka — ${labelText}.`,
+          'info'
+        );
+        return;
+      }
+
+      // 3. Dokumen lokal Base64 gambar atau template formulir standar RSUD Cengkareng
       printWin.document.open();
       printWin.document.write(buildPrintableFormHTML(item, paperChoice, true));
       printWin.document.close();
@@ -5565,117 +6019,351 @@ function jsonResponse_(obj) {
     }
 
     /* ===================================================================== */
-    /* CETAK DAFTAR INDUK DOKUMEN & EKSPOR CSV                               */
+    /* CETAK DAFTAR INDUK DOKUMEN (PRESISI A4 / F4 PORTRAIT & LANDSCAPE)     */
     /* ===================================================================== */
+    function openMasterPrintModal() {
+      const listFiltered = state.filteredForms.length > 0 ? state.filteredForms : state.forms;
+      if (state.forms.length === 0) {
+        showToast('Tidak ada data formulir untuk dicetak.', 'info');
+        return;
+      }
+
+      const scopeSel = document.getElementById('masterDataScope');
+      if (scopeSel && scopeSel.options.length >= 2) {
+        scopeSel.options[0].textContent = `Sesuai Filter Tampil (${listFiltered.length} dokumen)`;
+        scopeSel.options[1].textContent = `Seluruh Dokumen Arsip (${state.forms.length} dokumen)`;
+      }
+
+      updateMasterPrintSummary();
+      openModal('masterPrintModal');
+    }
+
+    function handleMasterMarginChange(val) {
+      const customBox = document.getElementById('masterCustomMarginBox');
+      if (customBox) customBox.classList.toggle('hidden', val !== 'custom');
+      updateMasterPrintSummary();
+    }
+
+    function resolveMasterPrintConfig() {
+      const paper = document.getElementById('masterPaperSize')?.value || 'A4';
+      const orient = document.getElementById('masterOrientation')?.value || 'portrait';
+      const marginPreset = document.getElementById('masterMarginPreset')?.value || 'auto';
+      const scope = document.getElementById('masterDataScope')?.value || 'filtered';
+
+      const baseW = (paper === 'F4') ? 215 : 210;
+      const baseH = (paper === 'F4') ? 330 : 297;
+      const isPortrait = (orient === 'portrait');
+      const w = isPortrait ? baseW : baseH;
+      const h = isPortrait ? baseH : baseW;
+
+      let m;
+      if (marginPreset === 'standard') {
+        m = { top: 15, right: 12, bottom: 15, left: 12, desc: 'Standar (15/12 mm)' };
+      } else if (marginPreset === 'narrow') {
+        m = { top: 8, right: 8, bottom: 8, left: 8, desc: 'Tipis (8 mm)' };
+      } else if (marginPreset === 'custom') {
+        const t = clampMarginMm(document.getElementById('masterMarginTop')?.value, 12);
+        const b = clampMarginMm(document.getElementById('masterMarginBottom')?.value, 12);
+        const l = clampMarginMm(document.getElementById('masterMarginLeft')?.value, 10);
+        const r = clampMarginMm(document.getElementById('masterMarginRight')?.value, 10);
+        m = { top: t, right: r, bottom: b, left: l, desc: `Manual (A:${t} B:${b} Ki:${l} Ka:${r} mm)` };
+      } else {
+        // Auto-Fit Presisi: mengoptimalkan lebar tabel pada Portrait (10mm ki/ka) dan Landscape (14mm)
+        m = isPortrait
+          ? { top: 12, right: 10, bottom: 12, left: 10, desc: 'Auto-Fit Portrait (A/B 12mm, Ki/Ka 10mm)' }
+          : { top: 14, right: 14, bottom: 14, left: 14, desc: 'Auto-Fit Landscape (14 mm)' };
+      }
+
+      const list = (scope === 'all')
+        ? state.forms
+        : (state.filteredForms.length > 0 ? state.filteredForms : state.forms);
+
+      return {
+        paper,
+        orient,
+        isPortrait,
+        w,
+        h,
+        margin: m,
+        sizeCss: `${w}mm ${h}mm`,
+        marginCss: `${m.top}mm ${m.right}mm ${m.bottom}mm ${m.left}mm`,
+        availW: Math.max(80, w - m.left - m.right),
+        paperLabel: `${paper === 'F4' ? 'F4 / Folio (215 × 330 mm)' : 'A4 (210 × 297 mm)'} — ${isPortrait ? 'Portrait' : 'Landscape'}`,
+        list
+      };
+    }
+
+    function updateMasterPrintSummary() {
+      const box = document.getElementById('masterPrintSummaryBox');
+      if (!box) return;
+      const cfg = resolveMasterPrintConfig();
+      box.innerHTML = `
+        <div class="flex items-start gap-2">
+          <i class="fa-solid fa-table-list text-indigo-600 mt-0.5 shrink-0"></i>
+          <div>
+            <p><strong>Pratinjau Konfigurasi:</strong> ${escapeHtml(cfg.paperLabel)} • <strong>${cfg.list.length} Dokumen</strong></p>
+            <p class="text-[11px] text-indigo-700 mt-0.5">Margin: ${escapeHtml(cfg.margin.desc)} • Lebar area tabel presisi: <strong>${cfg.availW} mm</strong> (${cfg.isPortrait ? 'kolom proporsional anti-terpotong ke samping' : 'tampilan penuh 9 kolom'}).</p>
+          </div>
+        </div>
+      `;
+    }
+
     function printMasterDocumentList() {
-      const list = state.filteredForms.length > 0 ? state.filteredForms : state.forms;
+      const cfg = resolveMasterPrintConfig();
+      const list = cfg.list;
       if (list.length === 0) {
         showToast('Tidak ada data formulir untuk dicetak.', 'info');
         return;
       }
 
-      const printDate = new Date().toLocaleDateString('id-ID', {
-        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-      });
-      const logoMarkup = state.customLogo
-        ? `<img src="${escapeAttr(state.customLogo)}" style="width:54px;height:54px;object-fit:contain;" />`
-        : DEFAULT_RSUD_LOGO_SVG;
-
-      const rowsHtml = list.map((f, idx) => `
-        <tr>
-          <td style="text-align:center;">${idx + 1}</td>
-          <td style="font-family:monospace;font-weight:700;">${escapeHtml(f.kode)}</td>
-          <td><strong>${escapeHtml(f.nama)}</strong></td>
-          <td>${escapeHtml(f.profesi)}</td>
-          <td>${escapeHtml(f.kategori)}</td>
-          <td style="text-align:center;">${escapeHtml(f.sifat || 'Dinamis')}</td>
-          <td style="text-align:center;">${escapeHtml(f.versi || 'Rev. 01')}</td>
-          <td style="text-align:center;">${escapeHtml(f.status || 'Aktif')}</td>
-          <td>${escapeHtml(formatDate(f.updatedAt || f.createdAt))}</td>
-        </tr>
-      `).join('');
-
-      const w = window.open('', '_blank', 'width=1100,height=780');
+      const w = window.open('', '_blank', 'width=1024,height=780');
       if (!w) {
         showToast('Pop-up diblokir browser. Izinkan pop-up untuk mencetak Daftar Induk.', 'error');
         return;
       }
 
-      addActivityLog(`Mencetak Daftar Induk Dokumen (${list.length} formulir).`, 'info');
+      closeModal('masterPrintModal');
+
+      const printDate = new Date().toLocaleDateString('id-ID', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+      const logoMarkup = state.customLogo
+        ? `<img src="${escapeAttr(state.customLogo)}" style="width:48px;height:48px;object-fit:contain;" />`
+        : DEFAULT_RSUD_LOGO_SVG;
+
+      const aktifCount = list.filter(f => (f.status || 'Aktif') === 'Aktif').length;
+      const revisiCount = list.filter(f => f.status === 'Revisi').length;
+
+      const getStatusPillHtml = (st) => {
+        const val = st || 'Aktif';
+        if (val === 'Aktif') return `<span class="badge badge-aktif">Aktif</span>`;
+        if (val === 'Revisi') return `<span class="badge badge-revisi">Revisi</span>`;
+        return `<span class="badge badge-arsip">${escapeHtml(val)}</span>`;
+      };
+
+      const tableHeaderHtml = cfg.isPortrait
+        ? `
+          <tr>
+            <th style="width:5%;text-align:center;">No</th>
+            <th style="width:14%;">Kode</th>
+            <th style="width:33%;">Nama Formulir</th>
+            <th style="width:14%;">Unit / Profesi</th>
+            <th style="width:14%;">Kategori</th>
+            <th style="width:10%;text-align:center;">Versi / Sifat</th>
+            <th style="width:10%;text-align:center;">Status</th>
+          </tr>`
+        : `
+          <tr>
+            <th style="width:4%;text-align:center;">No</th>
+            <th style="width:11%;">Kode</th>
+            <th style="width:27%;">Nama Formulir</th>
+            <th style="width:12%;">Profesi / Unit</th>
+            <th style="width:14%;">Kategori</th>
+            <th style="width:8%;text-align:center;">Sifat</th>
+            <th style="width:7%;text-align:center;">Versi</th>
+            <th style="width:8%;text-align:center;">Status</th>
+            <th style="width:9%;">Diperbarui</th>
+          </tr>`;
+
+      const rowsHtml = list.map((f, idx) => {
+        if (cfg.isPortrait) {
+          return `
+            <tr>
+              <td style="text-align:center;">${idx + 1}</td>
+              <td class="col-kode">${escapeHtml(f.kode || '-')}</td>
+              <td>
+                <div class="doc-name">${escapeHtml(f.nama)}</div>
+                ${f.fileName ? `<div class="doc-sub">${escapeHtml(f.fileName)}</div>` : ''}
+              </td>
+              <td>${escapeHtml(f.profesi)}</td>
+              <td>${escapeHtml(f.kategori)}</td>
+              <td style="text-align:center;">
+                <div style="font-weight:700;">${escapeHtml(f.versi || 'Rev. 01')}</div>
+                <div class="doc-sub">${escapeHtml(f.sifat || 'Dinamis')}</div>
+              </td>
+              <td style="text-align:center;">${getStatusPillHtml(f.status)}</td>
+            </tr>`;
+        }
+        return `
+          <tr>
+            <td style="text-align:center;">${idx + 1}</td>
+            <td class="col-kode">${escapeHtml(f.kode || '-')}</td>
+            <td><strong>${escapeHtml(f.nama)}</strong></td>
+            <td>${escapeHtml(f.profesi)}</td>
+            <td>${escapeHtml(f.kategori)}</td>
+            <td style="text-align:center;">${escapeHtml(f.sifat || 'Dinamis')}</td>
+            <td style="text-align:center;">${escapeHtml(f.versi || 'Rev. 01')}</td>
+            <td style="text-align:center;">${getStatusPillHtml(f.status)}</td>
+            <td>${escapeHtml(formatDate(f.updatedAt || f.createdAt))}</td>
+          </tr>`;
+      }).join('');
+
+      addActivityLog(`Mencetak Daftar Induk Dokumen (${list.length} formulir, ${cfg.paperLabel}).`, 'info');
 
       w.document.open();
       w.document.write(`<!DOCTYPE html>
         <html lang="id">
         <head>
           <meta charset="UTF-8">
-          <title>Daftar Induk Formulir IGD — RSUD Cengkareng</title>
+          <title>Daftar Induk Formulir IGD — RSUD Cengkareng (${escapeHtml(cfg.paperLabel)})</title>
           <style>
-            @page { size: 297mm 210mm; margin: 15mm 15mm 15mm 15mm; }
+            @page {
+              size: ${cfg.sizeCss};
+              margin: ${cfg.marginCss};
+            }
             * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 0; padding: 0; font-size: 9pt; }
-            .kop { display: flex; align-items: center; justify-content: space-between; border-bottom: 2.5px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; }
-            .kop-left { display: flex; align-items: center; gap: 12px; }
-            .kop-logo { width: 54px; height: 54px; }
-            .instansi { font-size: 10pt; font-weight: 700; color: #1b4472; text-transform: uppercase; }
-            .judul { font-size: 13pt; font-weight: 800; color: #0f172a; margin-top: 2px; }
-            .sub { font-size: 8.5pt; color: #475569; margin-top: 2px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-            th { background: #1e293b; color: #fff; font-weight: 700; text-align: left; padding: 6px 7px; border: 1px solid #1e293b; font-size: 8.5pt; }
-            td { padding: 5px 7px; border: 1px solid #cbd5e1; vertical-align: top; }
-            tr:nth-child(even) td { background: #f8fafc; }
-            .ttd-wrap { display: flex; justify-content: space-between; margin-top: 22px; text-align: center; font-size: 9pt; }
-            .ttd-box { width: 32%; }
-            .ttd-gap { height: 52px; }
+            html, body {
+              margin: 0;
+              padding: 0;
+              font-family: Arial, Helvetica, sans-serif;
+              color: #0f172a;
+              background: #fff;
+              font-size: ${cfg.isPortrait ? '8pt' : '8.8pt'};
+              line-height: 1.32;
+            }
+            .page-container {
+              width: 100%;
+              max-width: ${cfg.availW}mm;
+              margin: 0 auto;
+            }
+            .kop {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              border-bottom: 2.5px solid #0f172a;
+              padding-bottom: 7px;
+              margin-bottom: 8px;
+              gap: 10px;
+            }
+            .kop-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+            .kop-logo { width: 48px; height: 48px; flex-shrink: 0; }
+            .instansi { font-size: ${cfg.isPortrait ? '9pt' : '10pt'}; font-weight: 700; color: #1b4472; text-transform: uppercase; letter-spacing: 0.3px; }
+            .judul { font-size: ${cfg.isPortrait ? '11.5pt' : '13pt'}; font-weight: 800; color: #0f172a; margin-top: 2px; }
+            .sub { font-size: ${cfg.isPortrait ? '7.5pt' : '8.2pt'}; color: #475569; margin-top: 2px; }
+            .doc-ctrl {
+              border: 1px solid #94a3b8;
+              border-radius: 4px;
+              padding: 4px 8px;
+              text-align: right;
+              font-size: ${cfg.isPortrait ? '7.2pt' : '8pt'};
+              background: #f8fafc;
+              flex-shrink: 0;
+            }
+            .summary-strip {
+              display: flex;
+              flex-wrap: wrap;
+              justify-content: space-between;
+              align-items: center;
+              background: #f1f5f9;
+              border: 1px solid #cbd5e1;
+              border-radius: 4px;
+              padding: 4px 8px;
+              margin-bottom: 8px;
+              font-size: ${cfg.isPortrait ? '7.5pt' : '8.2pt'};
+              color: #334155;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              table-layout: fixed;
+              word-wrap: break-word;
+            }
+            thead { display: table-header-group; }
+            tr { break-inside: avoid; page-break-inside: avoid; }
+            th {
+              background: #1e293b;
+              color: #fff;
+              font-weight: 700;
+              text-align: left;
+              padding: ${cfg.isPortrait ? '5px 5px' : '6px 7px'};
+              border: 1px solid #1e293b;
+              font-size: ${cfg.isPortrait ? '7.6pt' : '8.4pt'};
+            }
+            td {
+              padding: ${cfg.isPortrait ? '4.5px 5px' : '5.5px 7px'};
+              border: 1px solid #cbd5e1;
+              vertical-align: top;
+              overflow-wrap: break-word;
+              word-break: break-word;
+            }
+            tbody tr:nth-child(even) td { background: #f8fafc; }
+            .col-kode {
+              font-family: monospace;
+              font-weight: 700;
+              color: #1e3a8a;
+            }
+            .doc-name { font-weight: 700; color: #0f172a; }
+            .doc-sub { font-size: 7pt; color: #64748b; margin-top: 1.5px; }
+            .badge {
+              display: inline-block;
+              padding: 1.5px 5px;
+              border-radius: 999px;
+              font-size: 7pt;
+              font-weight: 700;
+            }
+            .badge-aktif { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+            .badge-revisi { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+            .badge-arsip { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+            .ttd-wrap {
+              display: flex;
+              justify-content: space-between;
+              margin-top: 18px;
+              text-align: center;
+              font-size: ${cfg.isPortrait ? '8.2pt' : '9pt'};
+              break-inside: avoid;
+              page-break-inside: avoid;
+            }
+            .ttd-box { width: 42%; }
+            .ttd-gap { height: 48px; }
           </style>
         </head>
         <body>
-          <div class="kop">
-            <div class="kop-left">
-              <div class="kop-logo">${logoMarkup}</div>
-              <div>
-                <div class="instansi">RSUD Cengkareng • Instalasi Gawat Darurat (IGD)</div>
-                <div class="judul">DAFTAR INDUK FORMULIR & DOKUMEN KLINIS</div>
-                <div class="sub">Dicetak pada: ${escapeHtml(printDate)} • Total: <strong>${list.length} Dokumen</strong> • Operator: ${escapeHtml(state.user.name)}</div>
+          <div class="page-container">
+            <div class="kop">
+              <div class="kop-left">
+                <div class="kop-logo">${logoMarkup}</div>
+                <div>
+                  <div class="instansi">RSUD Cengkareng • Instalasi Gawat Darurat (IGD)</div>
+                  <div class="judul">DAFTAR INDUK FORMULIR & DOKUMEN KLINIS</div>
+                  <div class="sub">Rumah Sehat untuk Jakarta • Dicetak: ${escapeHtml(printDate)}</div>
+                </div>
+              </div>
+              <div class="doc-ctrl">
+                <strong>DOKUMEN TERKENDALI</strong><br/>
+                Format: ${escapeHtml(cfg.paperLabel)}<br/>
+                Operator: ${escapeHtml(state.user.name)}
               </div>
             </div>
-            <div style="text-align:right;font-size:8.5pt;color:#475569;">
-              <strong>E-ARSIP IGD</strong><br/>Dokumen Terkendali
+
+            <div class="summary-strip">
+              <span>Total Tercantum: <strong>${list.length} Formulir</strong> (Aktif: <strong>${aktifCount}</strong> • Revisi: <strong>${revisiCount}</strong>)</span>
+              <span>Margin: ${escapeHtml(cfg.margin.desc)}</span>
+            </div>
+
+            <table>
+              <thead>
+                ${tableHeaderHtml}
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+            </table>
+
+            <div class="ttd-wrap">
+              <div class="ttd-box">
+                <div>Mengetahui,<br/>Kepala Instalasi Gawat Darurat</div>
+                <div class="ttd-gap"></div>
+                <div>( ................................................... )</div>
+              </div>
+              <div class="ttd-box">
+                <div>Jakarta, ........ / ........ / 20......<br/>Pengendali Dokumen / HN IGD</div>
+                <div class="ttd-gap"></div>
+                <div>( ................................................... )</div>
+              </div>
             </div>
           </div>
 
-          <table>
-            <thead>
-              <tr>
-                <th style="width:32px;text-align:center;">No</th>
-                <th style="width:95px;">Kode</th>
-                <th>Nama Formulir</th>
-                <th style="width:110px;">Profesi / Unit</th>
-                <th style="width:125px;">Kategori</th>
-                <th style="width:68px;text-align:center;">Sifat</th>
-                <th style="width:65px;text-align:center;">Versi</th>
-                <th style="width:72px;text-align:center;">Status</th>
-                <th style="width:95px;">Diperbarui</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-            </tbody>
-          </table>
-
-          <div class="ttd-wrap">
-            <div class="ttd-box">
-              <div>Mengetahui,<br/>Kepala Instalasi Gawat Darurat</div>
-              <div class="ttd-gap"></div>
-              <div>( ................................................... )</div>
-            </div>
-            <div class="ttd-box">
-              <div>Pengendali Dokumen / HN IGD</div>
-              <div class="ttd-gap"></div>
-              <div>( ................................................... )</div>
-            </div>
-          </div>
-
-          <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 250); };<\/script>
+          <script>window.onload = function(){ setTimeout(function(){ window.focus(); window.print(); }, 250); };<\/script>
         </body>
         </html>`);
       w.document.close();
@@ -6014,7 +6702,7 @@ function jsonResponse_(obj) {
     window.addEventListener('keydown', (e) => {
       // Esc menutup 1 modal paling atas terlebih dahulu (bertingkat)
       if (e.key === 'Escape') {
-        const stack = ['qrModal', 'deleteModal', 'profileModal', 'previewModal'];
+        const stack = ['masterPrintModal', 'qrModal', 'deleteModal', 'profileModal', 'previewModal'];
         for (const id of stack) {
           const el = document.getElementById(id);
           if (el && !el.classList.contains('hidden')) {
@@ -6043,7 +6731,7 @@ function jsonResponse_(obj) {
       }
     });
 
-    const MODAL_STACK_IDS = ['qrModal', 'deleteModal', 'profileModal', 'previewModal'];
+    const MODAL_STACK_IDS = ['masterPrintModal', 'qrModal', 'deleteModal', 'profileModal', 'previewModal'];
 
     function hasAnyOpenModal() {
       return MODAL_STACK_IDS.some(id => {
